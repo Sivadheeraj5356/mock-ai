@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { eq } from "drizzle-orm";
-import { db } from "@/utils/db";
+import { getDb } from "@/utils/db";
 import { MockInterview, UserAnswer } from "@/utils/schema";
 
 const getEmail = async () => {
@@ -10,7 +10,7 @@ const getEmail = async () => {
 };
 
 const ownsInterview = async (mockId, email) => {
-  const rows = await db.select().from(MockInterview).where(eq(MockInterview.mockId, mockId));
+  const rows = await getDb().select().from(MockInterview).where(eq(MockInterview.mockId, mockId));
   return rows[0] && rows[0].createdBy === email;
 };
 
@@ -26,7 +26,7 @@ export async function GET(req) {
   }
   if (!(await ownsInterview(mockId, email))) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  const result = await db.select().from(UserAnswer)
+  const result = await getDb().select().from(UserAnswer)
     .where(eq(UserAnswer.mockIdRef, mockId))
     .orderBy(UserAnswer.id);
   return NextResponse.json(result);
@@ -49,7 +49,7 @@ export async function POST(req) {
 
   const now = new Date();
   const createdAt = `${String(now.getDate()).padStart(2, "0")}-${String(now.getMonth() + 1).padStart(2, "0")}-${now.getFullYear()}`;
-  await db.insert(UserAnswer).values({
+  await getDb().insert(UserAnswer).values({
     mockIdRef,
     question: String(question).slice(0, 5000),
     correctAns: typeof correctAns === "string" ? correctAns : null,

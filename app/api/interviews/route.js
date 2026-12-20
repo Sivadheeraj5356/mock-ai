@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { desc, eq } from "drizzle-orm";
-import { db } from "@/utils/db";
+import { getDb } from "@/utils/db";
 import { MockInterview } from "@/utils/schema";
 
 const getEmail = async () => {
@@ -14,7 +14,7 @@ export async function GET() {
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const email = await getEmail();
   if (!email) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const result = await db.select().from(MockInterview)
+  const result = await getDb().select().from(MockInterview)
     .where(eq(MockInterview.createdBy, email))
     .orderBy(desc(MockInterview.id));
   return NextResponse.json(result);
@@ -40,7 +40,7 @@ export async function POST(req) {
 
   const now = new Date();
   const createdAt = `${String(now.getDate()).padStart(2, "0")}-${String(now.getMonth() + 1).padStart(2, "0")}-${now.getFullYear()}`;
-  const resp = await db.insert(MockInterview).values({
+  const resp = await getDb().insert(MockInterview).values({
     mockId: crypto.randomUUID(),
     jsonMockResp,
     jobPosition,

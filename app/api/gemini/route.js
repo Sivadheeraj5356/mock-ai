@@ -1,3 +1,4 @@
+import { validResponse } from "@/utils/response.mjs";
 import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { GoogleGenerativeAI } from "@google/generative-ai";
@@ -99,7 +100,7 @@ export async function POST(req) {
     }
 
     const { kind, prompt } = await req.json();
-    const responseSchema = SCHEMAS[kind];
+    const responseSchema = Object.hasOwn(SCHEMAS, kind) ? SCHEMAS[kind] : null;
     if (!responseSchema || typeof prompt !== "string" || !prompt.trim()) {
       return NextResponse.json({ error: "Bad request." }, { status: 400 });
     }
@@ -163,7 +164,11 @@ export async function POST(req) {
       );
     }
     try {
-      return NextResponse.json(JSON.parse(extractJson(text)));
+      const parsed = JSON.parse(extractJson(text));
+      if (!validResponse(kind, parsed, interviewQuestionsSchema.properties.questions.minItems)) {
+        return NextResponse.json({ error: "The AI returned incomplete feedback or questions. Please try again." }, { status: 502 });
+      }
+      return NextResponse.json(parsed);
     } catch {
       return NextResponse.json({ error: "The AI returned a malformed response. Please try again." }, { status: 502 });
     }
