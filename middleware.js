@@ -1,15 +1,10 @@
-import { clerkMiddleware } from "@clerk/nextjs/server";
-import { NextResponse } from "next/server";
+import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 
-// Define public routes
-const publicRoutes = ["/", "/sign-in", "/sign-up", "/about"];
+const isDashboard = createRouteMatcher(["/dashboard(.*)"]);
 
-// Middleware function
-export default clerkMiddleware({
-  publicRoutes,
-  signInUrl: "/sign-in",
-  afterSignOutUrl: "/sign-up",
-});
+export default clerkMiddleware(async (auth, request) => {
+  if (isDashboard(request)) await auth.protect();
+}, { signInUrl: "/sign-in" });
 
 export const config = {
   matcher: [

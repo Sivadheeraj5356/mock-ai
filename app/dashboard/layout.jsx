@@ -10,9 +10,11 @@ export default function DashboardLayout({ children }) {
 
   useEffect(() => {
     if (isLoaded && !isSignedIn) {
-      router.push("/sign-up");
+      router.replace("/sign-in");
     }
   }, [isLoaded, isSignedIn, router]);
+
+  if (!isLoaded || !isSignedIn) return null;
 
   return <div>
   <Header></Header>
